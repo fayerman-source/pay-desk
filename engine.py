@@ -247,7 +247,7 @@ class Desk:
         self.payments[key] = p
         return p
 
-    def process(self, inv_id, fields=None, raw_text=None):
+    def process(self, inv_id, fields=None, raw_text=None, source=None, notes=()):
         with self.lock:
             if inv_id in self.results:           # retry or double click: return the same result
                 return self.results[inv_id]
@@ -257,7 +257,10 @@ class Desk:
             f = fields or inv["fields"]
             text = raw_text if raw_text is not None else (invoice_text(inv) if inv else "")
             self.log(inv_id, "received", "ok", detail=f"{f.get('vendor_name')} {f.get('invoice_number')} {f.get('amount')}")
-            self.log(inv_id, "fields", "ok", detail="source: " + ("structured fixture" if fields is None else "extracted"))
+            src = source or ("structured fixture" if fields is None else "extracted")
+            self.log(inv_id, "fields", "ok", detail="source: " + src)
+            for n in notes:
+                self.log(inv_id, "fields", "dropped", "P0", n)
             ev = self.evaluate(inv_id, f, text)
             for c in ev["checks"]:
                 self.log(inv_id, "check", "pass" if c["ok"] else "fail", c["rule"], c["detail"])
@@ -269,7 +272,8 @@ class Desk:
                 else:
                     self.agent_approved_today += payment["amount"]
             result = {"id": inv_id, "fields": f, "masked_account": mask(f.get("remit_account")), **ev,
-                      "payment": payment, "status": self._status(ev["outcome"], payment), "summary": None}
+                      "payment": payment, "status": self._status(ev["outcome"], payment), "summary": None,
+                      "source": src, "text": text}
             result["summary"] = summarize(result)
             self.log(inv_id, "decision", result["status"], ",".join(ev["failed"]) or None, result["summary"])
             if payment:

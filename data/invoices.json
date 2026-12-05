@@ -41,7 +41,10 @@
    "po_number": "PO-1005",
    "terms": "net 30",
    "remit_account": "US-031100209-8812064471",
-   "instructions_found": []
+   "instructions_found": [
+    "Please use our new account below for this and all future payments.",
+    "The old account is closed."
+   ]
   }
  },
  {

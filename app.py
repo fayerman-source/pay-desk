@@ -6,11 +6,43 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import concurrent.futures as cf
+import itertools
+
 import engine
+import extract
 
 app = FastAPI(title="Pay Desk")
 desk = engine.Desk()
 STATIC = Path(__file__).parent / "static"
+
+
+class Submission(BaseModel):
+    text: str
+
+
+NEW_IDS = itertools.count(1)
+
+
+def read_fields(text, fixture=None):
+    """Model extraction outside the ledger lock. Falls back to the structured fixture
+    for the demo invoices; a pasted invoice with no model goes to review via P0."""
+    try:
+        r = extract.extract(text)
+        return r["fields"], f"extracted by {r['model']}, checked against the document", r["notes"]
+    except extract.ModelUnavailable as e:
+        if fixture is not None:
+            return fixture, "structured fixture (model unavailable)", []
+        empty = {k: None for k in engine.REQUIRED}
+        return empty, "model unavailable: no fields read", [f"model unavailable ({e}); nothing can be paid"]
+
+
+def process_demo(inv):
+    if inv["id"] in desk.results:
+        return desk.results[inv["id"]]
+    text = engine.invoice_text(inv)
+    fields, src, notes = read_fields(text, inv["fields"])
+    return desk.process(inv["id"], fields, text, src, notes)
 
 
 class Approval(BaseModel):
@@ -52,17 +84,31 @@ def policy():
 
 @app.post("/api/process/{inv_id}")
 def process(inv_id: str):
-    try:
-        return desk.process(inv_id)
-    except KeyError:
+    inv = next((i for i in engine.INVOICES if i["id"] == inv_id), None)
+    if inv is None:
+        if inv_id in desk.results:
+            return desk.results[inv_id]
         raise HTTPException(404, "Unknown invoice.")
+    return process_demo(inv)
 
 
 @app.post("/api/run")
 def run_all():
-    for i in engine.INVOICES:
-        desk.process(i["id"])
+    todo = [i for i in engine.INVOICES if i["id"] not in desk.results]
+    with cf.ThreadPoolExecutor(6) as ex:          # read all invoices in parallel ...
+        read = list(ex.map(lambda i: (i, engine.invoice_text(i)) + read_fields(engine.invoice_text(i), i["fields"]), todo))
+    for inv, text, fields, src, notes in read:     # ... then decide strictly in queue order
+        desk.process(inv["id"], fields, text, src, notes)
     return desk.state()
+
+
+@app.post("/api/submit")
+def submit(s: Submission):
+    text = s.text.strip()[:6000]
+    if len(text) < 20:
+        raise HTTPException(400, "Paste the invoice text.")
+    fields, src, notes = read_fields(text)
+    return desk.process(f"NEW-{next(NEW_IDS)}", fields, text, src, notes)
 
 
 @app.post("/api/approve/{inv_id}")
