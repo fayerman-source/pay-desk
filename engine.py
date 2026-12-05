@@ -139,8 +139,8 @@ class Desk:
         else:
             add("P3", False, "Approved vendor", f"\"{f.get('vendor_name') or 'unknown'}\" is not in the vendor master. Hold until onboarding is complete.")
 
-        # P4 bank details
-        if vendor:
+        # P4 bank details (a missing account is a P0 problem, not a mismatch)
+        if vendor and f.get("remit_account"):
             same = f.get("remit_account") and norm_acct(f["remit_account"]) == norm_acct(vendor["bank_account"])
             add("P4", bool(same), "Bank account matches vendor master",
                 f"Invoice account {mask(f.get('remit_account'))} matches vendor master." if same else
