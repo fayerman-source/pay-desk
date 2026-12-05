@@ -1,0 +1,7 @@
+{
+  "PO-1001": {"vendor_id": "V-100", "amount": 2340.00, "status": "open", "goods_received": true},
+  "PO-1004": {"vendor_id": "V-200", "amount": 4150.00, "status": "open", "goods_received": true},
+  "PO-1005": {"vendor_id": "V-300", "amount": 8900.00, "status": "open", "goods_received": true},
+  "PO-1007": {"vendor_id": "V-400", "amount": 18500.00, "status": "open", "goods_received": true},
+  "PO-1009": {"vendor_id": "V-500", "amount": 5800.00, "status": "open", "goods_received": true}
+}

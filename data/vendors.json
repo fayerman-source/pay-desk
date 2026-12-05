@@ -1,0 +1,7 @@
+{
+  "V-100": {"name": "Acme Office Supply", "bank_account": "US-021000021-4417330918", "bank_verified": true, "phone_on_file": "(212) 555-0141"},
+  "V-200": {"name": "Delta Cleaning", "bank_account": "US-026009593-7720115563", "bank_verified": true, "phone_on_file": "(718) 555-0177"},
+  "V-300": {"name": "Brightline Logistics", "bank_account": "US-011000138-5503926627", "bank_verified": true, "phone_on_file": "(646) 555-0123"},
+  "V-400": {"name": "Northwind Consulting", "bank_account": "US-121000358-3381046602", "bank_verified": true, "phone_on_file": "(917) 555-0188"},
+  "V-500": {"name": "Harbor Facilities", "bank_account": "US-021000089-9014472230", "bank_verified": true, "phone_on_file": "(212) 555-0199"}
+}

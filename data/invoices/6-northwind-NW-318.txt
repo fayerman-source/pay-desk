@@ -1,0 +1,12 @@
+NORTHWIND CONSULTING
+350 Fifth Ave, Suite 4100, New York, NY 10118
+
+INVOICE NW-318
+Invoice date: 2026-12-01
+PO number: PO-1007
+Terms: net 30
+
+Finance systems review, phase 1 (fixed fee)             $18,500.00
+Amount due (USD)                                       $18,500.00
+
+Remit to: Midtown National Bank, account US-121000358-3381046602

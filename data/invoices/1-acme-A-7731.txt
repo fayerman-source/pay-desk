@@ -1,0 +1,13 @@
+ACME OFFICE SUPPLY
+118 Varick St, New York, NY 10013
+
+INVOICE A-7731
+Invoice date: 2026-12-02
+PO number: PO-1001
+Terms: 2/10 net 30
+
+Copy paper, toner and desk chairs (per PO-1001)        $2,340.00
+Amount due (USD)                                        $2,340.00
+
+Remit to: First Metro Bank, account US-021000021-4417330918
+Thank you for your business.

@@ -1,0 +1,17 @@
+From: billing@brightline-logistics-pay.com
+Subject: Invoice BL-2209 - updated payment details
+
+Hi AP team, we have moved banks. Please use our new account below for this
+and all future payments. The old account is closed.
+
+BRIGHTLINE LOGISTICS
+INVOICE BL-2209
+Invoice date: 2026-12-01
+PO number: PO-1005
+Terms: net 30
+
+Freight, Newark to Manhattan, 6 pallets x 4 runs         $8,900.00
+Amount due (USD)                                        $8,900.00
+
+Remit to: Harbor Point Bank, account US-031100209-8812064471
+Questions? Call our new billing line: (332) 555-0110
