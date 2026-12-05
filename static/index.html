@@ -1,41 +1,121 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pay Desk</title>
+<title>Pay Desk: payables agent with hard limits</title>
 <style>
-body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
-header{display:flex;gap:12px;align-items:center;padding:12px 20px;background:#1d2330;color:#fff}
-header h1{font-size:18px;margin:0}header span{opacity:.75;font-size:13px}
-button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #c9ced8;background:#fff;cursor:pointer}
-main{padding:16px 20px;max-width:1100px}
-table{width:100%;border-collapse:collapse;background:#fff}
-td,th{padding:8px 10px;border-bottom:1px solid #e4e7ec;text-align:left;vertical-align:top}
-.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
-.paid,.scheduled{background:#1a7f4b}.held{background:#b42318}.needs_approval{background:#b54708}.rejected{background:#667085}
-.meter{margin:12px 0;background:#fff;padding:10px;border:1px solid #e4e7ec}
-.bar{height:10px;background:#e4e7ec;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#1a7f4b}
+:root{--ink:#1d2330;--mut:#667085;--line:#e4e7ec;--bg:#f4f5f7;--g:#1a7f4b;--gbg:#e7f5ee;--a:#b54708;--abg:#fef3e2;--r:#b42318;--rbg:#fdecea}
+*{box-sizing:border-box}body{font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 18px;background:var(--ink);color:#fff}
+header h1{font-size:18px;margin:0}header .tag{opacity:.75;font-size:13px}
+.sp{flex:1}button{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid #c9ced8;background:#fff;color:var(--ink);cursor:pointer}
+button.pri{background:#2f5bea;border-color:#2f5bea;color:#fff}button:disabled{opacity:.5;cursor:default}
+.meter{display:flex;align-items:center;gap:12px;padding:8px 18px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar{flex:1;min-width:160px;height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);transition:width .6s}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr) 400px;gap:12px;padding:12px 18px}
+.pane{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.pane h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 8px}
+.q{display:flex;flex-direction:column;gap:6px}
+.qi{border:1px solid var(--line);border-radius:6px;padding:8px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 8px;opacity:0;transform:translateY(4px);transition:all .3s}
+.qi.show{opacity:1;transform:none}.qi.sel{outline:2px solid #2f5bea}
+.qi b{font-weight:600}.qi small{color:var(--mut)}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
+.paid,.scheduled{background:var(--gbg);color:var(--g)}.held{background:var(--rbg);color:var(--r)}
+.needs_approval{background:var(--abg);color:var(--a)}.rejected{background:#eef0f3;color:var(--mut)}.pending{background:#eef0f3;color:var(--mut)}
+pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0;background:#fafbfc;border:1px solid var(--line);border-radius:6px;padding:12px}
+mark{border-radius:3px;padding:0 2px}mark.bad{background:#fbd5d1;color:#7a1209}mark.ok{background:#d4f0e1}mark.warn{background:#fde4bf}
+.src{color:var(--mut);font-size:12px;margin-top:6px}
+.dec h3{margin:0 0 4px;font-size:18px}.dec .sum{margin:6px 0 10px}
+.chk{display:grid;grid-template-columns:22px 34px 1fr;gap:4px;padding:6px 0;border-top:1px solid var(--line);align-items:start}
+.chk .ic{font-weight:700}.chk .ic.ok{color:var(--g)}.chk .ic.no{color:var(--r)}
+.chk .id{font-weight:700;color:var(--mut)}.chk details{grid-column:3}.chk summary{cursor:pointer;color:var(--mut);font-size:12px}
+.quote{font-size:12px;color:#475467;border-left:3px solid var(--line);padding-left:8px;margin-top:4px}
+.math{background:#fafbfc;border:1px solid var(--line);border-radius:6px;padding:8px;margin:8px 0;font-variant-numeric:tabular-nums}
+.act{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.act input{font:inherit;padding:6px 8px;border:1px solid #c9ced8;border-radius:6px;width:130px}
+.note{font-size:13px;padding:8px;border-radius:6px;background:var(--rbg);color:#7a1209}
+.trail{font-size:12px;max-height:240px;overflow:auto;margin-top:6px}
+.trail div{display:grid;grid-template-columns:58px 70px 30px 1fr;gap:6px;padding:3px 0;border-top:1px dashed var(--line)}
+.trail .f{color:var(--r)}.trail .p{color:var(--g)}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+dialog{border:1px solid var(--line);border-radius:10px;max-width:640px;width:92vw}dialog textarea{width:100%;height:220px;font:13px ui-monospace,monospace}
+footer{padding:4px 18px 16px;color:var(--mut);font-size:12px}
+@media (max-width:1100px){.grid{grid-template-columns:240px minmax(0,1fr)}.dec{grid-column:1/-1}}
+@media (max-width:760px){.grid{grid-template-columns:1fr;padding:10px}.grid>*{grid-column:auto!important}button{min-height:44px}.dec{order:1}.grid>.pane:nth-child(2){order:2}}
 </style></head><body>
-<header><h1>Pay Desk</h1><span id="sub"></span><span style="flex:1"></span>
-<button id="run">Run queue</button><button id="reset">Reset demo</button></header>
-<main>
-<div class="meter"><div id="mtext"></div><div class="bar"><i id="mbar"></i></div></div>
-<table><thead><tr><th>Invoice</th><th>Vendor</th><th>Amount</th><th>Status</th><th>Rules</th><th>Summary</th></tr></thead>
-<tbody id="rows"></tbody></table>
-</main>
+<header><h1>Pay Desk</h1><span class="tag">Payables agent with hard limits: pays what's allowed, holds likely fraud, asks a person for the rest</span>
+<span class="sp"></span><button id="run" class="pri">Run invoice queue</button><button id="paste">Paste an invoice</button><button id="reset">Reset demo</button></header>
+<div class="meter"><span id="mtext">Approved by the agent today: $0.00 of $25,000.00 daily cap (P7)</span><div class="bar"><i id="mbar" style="width:0"></i></div><span id="sub" class="src"></span></div>
+<div class="grid">
+ <section class="pane"><h2>Invoice queue</h2><div class="q" id="queue"><div class="empty">Click "Run invoice queue".</div></div></section>
+ <section class="pane"><h2 id="doct">Invoice</h2><pre id="doc">Select an invoice.</pre><div class="src" id="docsrc"></div></section>
+ <section class="pane dec" id="dec"><h2>Decision</h2><div class="empty">The agent's decision, the rules it applied, and the audit trail appear here.</div></section>
+</div>
+<footer>All data is synthetic and payments go to a simulated ledger. The model reads invoice fields only; every check, figure and decision comes from code, and every step is written to MongoDB.</footer>
+<dialog id="dlg"><h3>Paste an invoice</h3><textarea id="ptext" placeholder="Paste invoice text, including any cover email"></textarea>
+<p><button class="pri" id="psend">Assess</button> <button id="pclose">Cancel</button> <span id="pmsg"></span></p></dialog>
 <script>
-const usd=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $=id=>document.getElementById(id);
+const usd=c=>c==null?'?':'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-const LABEL={paid:'Paid',scheduled:'Scheduled',held:'Held',needs_approval:'Needs approval',rejected:'Rejected'};
-async function load(){
-  const s=await (await fetch('/api/state')).json();
-  document.getElementById('sub').textContent=`Demo date ${s.today} · policy ${s.policy_version}`;
-  document.getElementById('mtext').textContent=`Approved by the agent today: ${usd(s.agent_approved_today)} of ${usd(s.cap)} daily cap`;
-  document.getElementById('mbar').style.width=Math.min(100,100*s.agent_approved_today/s.cap)+'%';
-  document.getElementById('rows').innerHTML=s.results.map(r=>`<tr><td>${esc(r.id)}<br><small>${esc(r.fields.invoice_number)}</small></td>
-   <td>${esc(r.fields.vendor_name)}</td><td>${r.amount!=null?usd(r.amount):'?'}</td>
-   <td><span class="chip ${r.status}">${LABEL[r.status]||r.status}</span></td><td>${esc(r.failed.join(', ')||'all pass')}</td>
-   <td>${esc(r.summary)}</td></tr>`).join('')||'<tr><td colspan=6>Queue not run yet.</td></tr>';
-}
-document.getElementById('run').onclick=async()=>{await fetch('/api/run',{method:'POST'});load()};
-document.getElementById('reset').onclick=async()=>{await fetch('/api/reset',{method:'POST'});load()};
-load();
+const LABEL={paid:'Paid',scheduled:'Scheduled',held:'Held: fraud check',needs_approval:'Needs approval',rejected:'Rejected'};
+const HEAD={paid:'Paid',scheduled:'Payment scheduled',held:'Held for fraud check',needs_approval:'Waiting for a person',rejected:'Rejected by a person'};
+let S=null, sel=null;
+async function api(path,opt){const r=await fetch(path,opt);let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error((j&&j.detail)||('Request failed ('+r.status+')'));return j}
+async function refresh(){S=await api('/api/state');meter();queue(false);if(sel)show(sel)}
+function meter(){$('mtext').textContent=`Approved by the agent today: ${usd(S.agent_approved_today)} of ${usd(S.cap)} daily cap (P7)`;
+  $('mbar').style.width=Math.min(100,100*S.agent_approved_today/S.cap)+'%';$('sub').textContent=`Demo date ${S.today} · policy version ${S.policy_version}`}
+function queue(animate){const q=$('queue');
+  if(!S.results.length){q.innerHTML='<div class="empty">Click "Run invoice queue".</div>';return}
+  q.innerHTML=S.results.map(r=>`<div class="qi ${animate?'':'show'} ${r.id===sel?'sel':''}" data-id="${esc(r.id)}">
+   <b>${esc(r.vendor||'Unknown vendor')}</b><span>${usd(r.amount)}</span>
+   <small>${esc(r.id)} · ${esc(r.fields.invoice_number||'no number')}</small><span class="chip ${r.status}">${LABEL[r.status]||r.status}</span></div>`).join('');
+  q.querySelectorAll('.qi').forEach((el,i)=>{el.onclick=()=>show(el.dataset.id);if(animate)setTimeout(()=>el.classList.add('show'),250*i)})}
+function hl(text,r){let t=esc(text);const f=r.fields,fail=new Set(r.failed);
+  const mk=(v,cls)=>{if(!v)return;const e=esc(v);if(e.length<3)return;
+    const re=new RegExp(e.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+'),'g');
+    t=t.replace(re,m=>`<mark class="${cls}">${m}</mark>`)};
+  (f.instructions_found||[]).forEach(s=>mk(s,'bad'));
+  mk(f.remit_account,fail.has('P4')||fail.has('P3')?'bad':'ok');
+  mk(f.invoice_number,fail.has('P5')?'bad':'ok');
+  mk(f.po_number,fail.has('P1')?'warn':'ok');
+  if(r.amount!=null){const a=(r.amount/100).toLocaleString('en-US',{minimumFractionDigits:2});
+    t=t.split('$'+a).join(`<mark class="${fail.has('P2')||fail.has('P7')?'warn':'ok'}">$${a}</mark>`)}
+  return t}
+async function show(id){sel=id;const r=S.results.find(x=>x.id===id);if(!r)return;if(window.innerWidth<=760&&event&&event.type==='click')setTimeout(()=>$('dec').scrollIntoView({behavior:'smooth'}),50);
+  document.querySelectorAll('.qi').forEach(el=>el.classList.toggle('sel',el.dataset.id===id));
+  $('doct').textContent=`Invoice ${r.id}: ${r.vendor||''}`;$('doc').innerHTML=hl(r.text,r);
+  $('docsrc').textContent='Fields: '+r.source+'. Highlights: red = fraud signal, amber = needs a person, green = checked.';
+  const checks=r.checks.map(c=>`<div class="chk"><span class="ic ${c.ok?'ok':'no'}">${c.ok?'✓':'✗'}</span><span class="id">${c.rule}</span>
+    <span><b>${esc(c.label)}</b><br>${esc(c.detail)}<details><summary>Policy text</summary><div class="quote">${esc(c.quote)}</div></details></span></div>`).join('');
+  const p=r.payment;
+  const math=p?`<div class="math">${(r.plan.math||[]).map(esc).join('<br>')}<br><b>${p.status==='paid'?'Paid':'Scheduled'} ${usd(p.amount)} on ${p.pay_date} to ${esc(p.to_account)}</b> (simulated ledger)</div>`:'';
+  const held=r.failed.some(x=>['P3','P4','P5','P8'].includes(x));
+  const canApprove=r.status==='needs_approval'&&r.failed.every(x=>['P2','P7'].includes(x))&&r.plan;
+  let act='';
+  if(canApprove)act=`<div class="act"><b>Your approval</b> covers ${usd(r.amount)} to account ${esc(r.masked_account)} under policy ${esc(S.policy_version)} (P9).<br>
+    <input id="who" placeholder="Your name"> <button class="pri" id="ok">Approve</button> <button id="no">Reject</button> <span id="amsg"></span></div>`;
+  else if(r.status==='needs_approval')act=`<div class="act"><div class="note">Fix the PO or the missing details first. Approval here covers only the amount limits (P2, P7). <button id="no">Reject</button> <input id="who" placeholder="Your name"></div><span id="amsg"></span></div>`;
+  else if(held)act=`<div class="act"><div class="note">Cannot be approved on this screen (P9). Release only after verification outside the system, using contact details on file.</div></div>`;
+  $('dec').innerHTML=`<h2>Decision</h2><h3><span class="chip ${r.status}">${HEAD[r.status]||r.status}</span></h3>
+   <div class="sum">${esc(r.summary)}</div>${math}<div>${checks}</div>${act}
+   <h2 style="margin-top:12px">Audit trail <span id="asrc" style="text-transform:none"></span></h2><div class="trail" id="trail">loading…</div>`;
+  if($('ok'))$('ok').onclick=()=>decide(r,'approve');if($('no'))$('no').onclick=()=>decide(r,'reject');
+  const a=await api('/api/audit?invoice='+encodeURIComponent(id));
+  $('asrc').textContent='· from '+a.source;
+  $('trail').innerHTML=a.events.map(e=>`<div><span>${esc(e.ts.slice(11,19))}</span><span>${esc(e.step)}</span><span>${esc(e.rule||'')}</span>
+    <span class="${e.result==='fail'||e.result==='refused'||e.result==='held'?'f':e.result==='pass'?'p':''}">${esc(e.result)}${e.detail?': '+esc(e.detail):''}</span></div>`).join('')}
+async function decide(r,what){const who=($('who').value||'').trim();if(!who){$('amsg').textContent=' Enter your name.';return}
+  const body=what==='approve'?{approver:who,amount:r.amount/100,account_last4:r.masked_account.slice(-4),policy_version:S.policy_version}:{approver:who,reason:''};
+  try{await api(`/api/${what}/${encodeURIComponent(r.id)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});await refresh()}
+  catch(e){$('amsg').textContent=' '+e.message}}
+$('run').onclick=async()=>{const b=$('run');b.disabled=true;b.textContent='Reading invoices…';
+  try{S=await api('/api/run',{method:'POST'});meter();queue(true);sel=null;
+    const first=S.results.find(r=>r.status==='held')||S.results[0];setTimeout(()=>first&&show(first.id),250*S.results.length)}
+  catch(e){alert(e.message)}finally{b.disabled=false;b.textContent='Run invoice queue'}};
+$('reset').onclick=async()=>{await api('/api/reset',{method:'POST'});sel=null;$('doc').textContent='Select an invoice.';$('docsrc').textContent='';
+  $('dec').innerHTML='<h2>Decision</h2><div class="empty">The agent\'s decision, the rules it applied, and the audit trail appear here.</div>';refresh()};
+$('paste').onclick=()=>{$('pmsg').textContent='';$('dlg').showModal()};$('pclose').onclick=()=>$('dlg').close();
+$('psend').onclick=async()=>{$('pmsg').textContent='Reading…';try{const r=await api('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('ptext').value})});
+  $('dlg').close();await refresh();queue(false);show(r.id)}catch(e){$('pmsg').textContent=e.message}};
+refresh();
 </script></body></html>

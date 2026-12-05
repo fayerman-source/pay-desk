@@ -233,7 +233,7 @@ class Desk:
         else:
             outcome = "pay"
         return {"checks": checks, "failed": sorted(failed), "outcome": outcome, "plan": plan,
-                "vendor_id": vid, "amount": amount}
+                "vendor_id": vid, "amount": amount, "vendor": vendor["name"] if vendor else (f.get("vendor_name") or None)}
 
     # ---------- actions ----------
     def _pay(self, inv_id, f, ev, plan, by):
