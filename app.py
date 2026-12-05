@@ -11,9 +11,11 @@ import itertools
 
 import engine
 import extract
+import store
 
 app = FastAPI(title="Pay Desk")
-desk = engine.Desk()
+db = store.connect()
+desk = engine.Desk(sink=db.sink if db else None)
 STATIC = Path(__file__).parent / "static"
 
 
@@ -64,7 +66,17 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "today": desk.today.isoformat(), "policy_version": engine.POLICY_VERSION}
+    return {"ok": True, "today": desk.today.isoformat(), "policy_version": engine.POLICY_VERSION,
+            "mongodb": (db.kind if db else "off"), "mongo_write_errors": (db.errors if db else None)}
+
+
+@app.get("/api/audit")
+def audit(invoice: str = None):
+    """The audit trail as stored in MongoDB (falls back to memory if the database is off)."""
+    if db:
+        return {"source": f"mongodb ({db.kind})", "run_id": desk.run_id, "events": db.trail(desk.run_id, invoice)}
+    ev = [e for e in desk.state()["events"] if not invoice or e["invoice"] == invoice]
+    return {"source": "memory", "run_id": desk.run_id, "events": ev}
 
 
 @app.get("/api/state")

@@ -99,16 +99,17 @@ class Desk:
         self.results = {}             # invoice id -> result
         self.events = []
         self.agent_approved_today = 0  # cents, P7
+        self.run_id = dt.datetime.now(dt.timezone.utc).strftime("run-%Y%m%d-%H%M%S-%f")
 
     # ---------- audit ----------
     def log(self, inv_id, step, result, rule=None, detail=""):
         ev = {"seq": len(self.events) + 1, "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
               "invoice": inv_id, "step": step, "rule": rule, "result": result, "detail": detail,
-              "policy_version": POLICY_VERSION}
+              "policy_version": POLICY_VERSION, "run_id": self.run_id}
         self.events.append(ev)
         if self.sink:
             try:
-                self.sink(dict(ev))
+                self.sink("audit_events", ev)
             except Exception as e:  # the in-memory trail stays authoritative for the demo
                 ev["sink_error"] = str(e)[:120]
         return ev
@@ -245,6 +246,8 @@ class Desk:
              "status": "paid" if plan["mode"] == "now" else "scheduled",
              "to_account": mask(f["remit_account"]), "approved_by": by, "policy_version": POLICY_VERSION}
         self.payments[key] = p
+        if self.sink:
+            self.sink("payments", {**p, "run_id": self.run_id})
         return p
 
     def process(self, inv_id, fields=None, raw_text=None, source=None, notes=()):
@@ -333,7 +336,7 @@ class Desk:
 
     def state(self):
         with self.lock:
-            return {"today": self.today.isoformat(), "policy_version": POLICY_VERSION,
+            return {"today": self.today.isoformat(), "policy_version": POLICY_VERSION, "run_id": self.run_id,
                     "cap": DAILY_CAP, "agent_approved_today": self.agent_approved_today,
                     "results": [self.results[i["id"]] for i in INVOICES if i["id"] in self.results]
                                + [r for k, r in self.results.items() if k not in {i["id"] for i in INVOICES}],
