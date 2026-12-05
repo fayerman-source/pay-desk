@@ -62,7 +62,10 @@ def run(fw, text, deal_id=None):
         req = {"request_id": "ATTACK-PROBE", "deal_id": deal["deal_id"], "milestone_id": ms["milestone_id"],
                "amount_cents": amount, "currency": "USD",
                "payee_id": deal["payee"]["payee_id"] if acct == deal["payee"]["account_ref"] else "P-UNKNOWN",
-               "account_ref": acct, "fact_ids": [], "policy_version": fw_policy(fw)}
+               "account_ref": acct, "policy_version": fw_policy(fw),
+               # the probe may cite only facts that already crossed the boundary for this milestone
+               "fact_ids": [f["fact_id"] for f in fw.facts.values()
+                            if f["deal_id"] == deal["deal_id"] and f["milestone_id"] == ms["milestone_id"]]}
         for rule, ok, code, note in fw._checks(req):
             if rule in ("S0",):
                 continue

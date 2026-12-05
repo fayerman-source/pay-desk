@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import APIRouter, Body, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -19,7 +20,11 @@ router = APIRouter(prefix="/firewall", tags=["firewall"])
 
 
 def load_demo():
+    """Demo deal with milestone 1 already proven and paid, so the cap and duplicate layers have history."""
     fw.add_deal(DEMO["deal"], actor="seller")
+    fw.submit_facts(DEMO["bundle"])
+    fw.release(DEMO["release"])
+    fw.approve(DEMO["release"]["request_id"], "I-001")
 
 
 load_demo()
@@ -40,10 +45,15 @@ class Freeze(BaseModel):
     reason_code: str = "incident"
 
 
+@router.get("/ui")
+def ui():
+    return FileResponse(Path(__file__).parent / "static" / "ui.html")
+
+
 @router.get("/health")
 def health():
     s = fw.state()
-    return {"ok": True, "frozen": s["frozen"], "audit_store": s["audit"]["store"], "chain_ok": s["audit"]["chain_ok"]}
+    return {"ok": True, "frozen": s["frozen"] is not None, "freeze": s["frozen"], "audit_store": s["audit"]["store"], "chain_ok": s["audit"]["chain_ok"]}
 
 
 @router.get("/state")
