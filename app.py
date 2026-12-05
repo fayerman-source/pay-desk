@@ -13,7 +13,13 @@ import engine
 import extract
 import store
 
-app = FastAPI(title="Pay Desk")
+from fastapi.middleware.cors import CORSMiddleware
+
+from firewall.service import router as firewall_router
+
+app = FastAPI(title="Pay Desk + OrbitPay Firewall")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(firewall_router)
 db = store.connect()
 desk = engine.Desk(sink=db.sink if db else None)
 STATIC = Path(__file__).parent / "static"

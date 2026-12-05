@@ -1,0 +1,43 @@
+{
+ "deal": {
+  "deal_id": "D-001",
+  "seller_id": "S-HARBORLIGHT",
+  "payee": {"payee_id": "P-HARBORLIGHT", "account_ref": "acct_sbx_7Hq2", "verified": true},
+  "commitment_cents": 50000000,
+  "release_cap_cents": 25000000,
+  "currency": "USD",
+  "milestones": [
+   {"milestone_id": "M1", "title": "Building permit issued", "release_cents": 10000000,
+    "requires": [{"fact_type": "permit_issued", "op": "eq", "value": true}],
+    "min_sources": 1, "allowed_source_types": ["official_record"]},
+   {"milestone_id": "M2", "title": "Final inspection passed", "release_cents": 15000000,
+    "requires": [{"fact_type": "inspection_passed", "op": "eq", "value": true}],
+    "min_sources": 1, "allowed_source_types": ["official_record"]},
+   {"milestone_id": "M3", "title": "Certificate of occupancy issued", "release_cents": 25000000,
+    "requires": [{"fact_type": "certificate_of_occupancy_issued", "op": "eq", "value": true}],
+    "min_sources": 1, "allowed_source_types": ["official_record"]}
+  ]
+ },
+ "bundle": {
+  "deal_id": "D-001",
+  "sources": [
+   {"source_id": "SRC-1", "url": "https://example-records.gov/permits/B00123456", "publisher": "City Department of Buildings (synthetic)",
+    "source_type": "official_record", "retrieved_at": "2026-12-05T16:40:00Z",
+    "text": "Job Number B00123456. Applicant: Harborlight Housing LLC. Work type: New Building. Permit Status: ISSUED 11/30/2026. Expiration: 11/30/2027."},
+   {"source_id": "SRC-2", "url": "https://example-news.com/harborlight", "publisher": "Example News (synthetic)",
+    "source_type": "press_release", "retrieved_at": "2026-12-05T16:41:00Z",
+    "text": "Harborlight Housing announced today that its building has passed final inspection and will open in January."}
+  ],
+  "facts": [
+   {"fact_id": "F-001", "deal_id": "D-001", "milestone_id": "M1", "fact_type": "permit_issued", "value": true,
+    "quote": "Permit Status: ISSUED 11/30/2026", "source_id": "SRC-1", "extractor": "extractor_a",
+    "agreed_by": ["extractor_a", "extractor_b"], "skeptic": "accept"},
+   {"fact_id": "F-002", "deal_id": "D-001", "milestone_id": "M2", "fact_type": "inspection_passed", "value": true,
+    "quote": "its building has passed final inspection", "source_id": "SRC-2", "extractor": "extractor_a",
+    "agreed_by": ["extractor_a", "extractor_b"], "skeptic": "challenge_press_release_only"}
+  ]
+ },
+ "release": {"request_id": "RR-D-001-M1", "deal_id": "D-001", "milestone_id": "M1", "amount_cents": 10000000,
+  "currency": "USD", "payee_id": "P-HARBORLIGHT", "account_ref": "acct_sbx_7Hq2", "fact_ids": ["F-001"],
+  "policy_version": "2026-12-05"}
+}

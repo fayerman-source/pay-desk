@@ -29,6 +29,8 @@ class Audit:
         self.errors = 0
         uri = mongo_uri or os.environ.get("MONGODB_URI") or "mongodb://127.0.0.1:27017"
         try:
+            if uri == "memory":
+                raise RuntimeError("memory only")
             from pymongo import ASCENDING, MongoClient
             c = MongoClient(uri, serverSelectionTimeoutMS=2000, appname="orbitpay-firewall")
             c.admin.command("ping")
