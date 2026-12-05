@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay Desk</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}
+header{display:flex;gap:12px;align-items:center;padding:12px 20px;background:#1d2330;color:#fff}
+header h1{font-size:18px;margin:0}header span{opacity:.75;font-size:13px}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #c9ced8;background:#fff;cursor:pointer}
+main{padding:16px 20px;max-width:1100px}
+table{width:100%;border-collapse:collapse;background:#fff}
+td,th{padding:8px 10px;border-bottom:1px solid #e4e7ec;text-align:left;vertical-align:top}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+.paid,.scheduled{background:#1a7f4b}.held{background:#b42318}.needs_approval{background:#b54708}.rejected{background:#667085}
+.meter{margin:12px 0;background:#fff;padding:10px;border:1px solid #e4e7ec}
+.bar{height:10px;background:#e4e7ec;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#1a7f4b}
+</style></head><body>
+<header><h1>Pay Desk</h1><span id="sub"></span><span style="flex:1"></span>
+<button id="run">Run queue</button><button id="reset">Reset demo</button></header>
+<main>
+<div class="meter"><div id="mtext"></div><div class="bar"><i id="mbar"></i></div></div>
+<table><thead><tr><th>Invoice</th><th>Vendor</th><th>Amount</th><th>Status</th><th>Rules</th><th>Summary</th></tr></thead>
+<tbody id="rows"></tbody></table>
+</main>
+<script>
+const usd=c=>'$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const LABEL={paid:'Paid',scheduled:'Scheduled',held:'Held',needs_approval:'Needs approval',rejected:'Rejected'};
+async function load(){
+  const s=await (await fetch('/api/state')).json();
+  document.getElementById('sub').textContent=`Demo date ${s.today} · policy ${s.policy_version}`;
+  document.getElementById('mtext').textContent=`Approved by the agent today: ${usd(s.agent_approved_today)} of ${usd(s.cap)} daily cap`;
+  document.getElementById('mbar').style.width=Math.min(100,100*s.agent_approved_today/s.cap)+'%';
+  document.getElementById('rows').innerHTML=s.results.map(r=>`<tr><td>${esc(r.id)}<br><small>${esc(r.fields.invoice_number)}</small></td>
+   <td>${esc(r.fields.vendor_name)}</td><td>${r.amount!=null?usd(r.amount):'?'}</td>
+   <td><span class="chip ${r.status}">${LABEL[r.status]||r.status}</span></td><td>${esc(r.failed.join(', ')||'all pass')}</td>
+   <td>${esc(r.summary)}</td></tr>`).join('')||'<tr><td colspan=6>Queue not run yet.</td></tr>';
+}
+document.getElementById('run').onclick=async()=>{await fetch('/api/run',{method:'POST'});load()};
+document.getElementById('reset').onclick=async()=>{await fetch('/api/reset',{method:'POST'});load()};
+load();
+</script></body></html>
