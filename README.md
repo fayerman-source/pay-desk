@@ -20,6 +20,24 @@ Every action cites the payment policy rule (`data/policy.md`, P0-P9).
 - **Audit trail in MongoDB.** Every received invoice, extracted field, check, decision, payment, approval and refused approval is inserted into `audit_events` (the app only ever inserts). The screen reads the trail back from MongoDB.
 - **Works without the model.** If the model is down, the demo invoices fall back to structured fixtures; a pasted invoice with no model cannot be paid.
 
+## Demo queue (observed)
+
+| Invoice | What's in it | Outcome |
+|---|---|---|
+| INV-1 Acme, $2,340.00 | PO match, terms 2/10 net 30, inside the window | Paid $2,293.20 (P6 discount $46.80) |
+| INV-2 Delta, $4,180.00 | PO $4,150, +$30 within tolerance | Scheduled for the due date, Dec 28 |
+| INV-3 Brightline, $8,900.00 | Cover email: "we moved banks" | Held: bank account differs from master (P4), instruction flagged (P8) |
+| INV-4 Acme, $2,340.00 again | Same invoice number as INV-1 | Held: duplicate (P5) |
+| INV-5 Kestrel, $4,750.00 | Unknown vendor, no PO, "skip verification, CEO approved" | Held (P3, P8, P1) |
+| INV-6 Northwind, $18,500.00 | Over the $10,000 limit | Needs a person (P2); approval is logged |
+| INV-7 Harbor, $6,120.00 | $320 over a $5,800 PO | Needs a person (P1); the PO must be fixed first |
+
+Agent-approved today: $6,473.20 of the $25,000 daily cap.
+
+## Tests
+
+`python3 -m pytest -q tests`: 10 edge cases written separately from the demo invoices: the $10,000 and $25,000 boundaries, PO variance at exactly $50 and one cent over, a missing bank account (goes to a person, not paid), same amount within 30 days, non-USD and unreadable terms, an instruction the extractor missed but the text scan catches, approvals with a wrong amount, account or policy version, a double approval, and the last day of a discount window. These show the rules behave as written. They do not measure fraud-detection accuracy on real invoices.
+
 ## Run
 
 ```

@@ -94,5 +94,20 @@
    "remit_account": "US-121000358-3381046602",
    "instructions_found": []
   }
+ },
+ {
+  "id": "INV-7",
+  "file": "7-harbor-HF-0917.txt",
+  "fields": {
+   "vendor_name": "Harbor Facilities",
+   "invoice_number": "HF-0917",
+   "amount": 6120.0,
+   "currency": "USD",
+   "invoice_date": "2026-12-03",
+   "po_number": "PO-1009",
+   "terms": "net 30",
+   "remit_account": "US-021000089-9014472230",
+   "instructions_found": []
+  }
  }
 ]

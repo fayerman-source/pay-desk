@@ -97,5 +97,5 @@ def test_discount_window_boundary():
 def test_demo_queue():
     d = engine.Desk()
     out = [d.process(i["id"])["status"] for i in engine.INVOICES]
-    assert out == ["paid", "scheduled", "held", "held", "held", "needs_approval"]
+    assert out == ["paid", "scheduled", "held", "held", "held", "needs_approval", "needs_approval"]
     assert d.agent_approved_today == 647_320
